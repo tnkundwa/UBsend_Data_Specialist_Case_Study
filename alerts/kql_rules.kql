@@ -1,0 +1,67 @@
+// Alert Rule #1: Carrier Integration Auth / Polling Outage
+// Window: 30m rolling (evaluated every 5m)
+// Threshold: >= 10 errors in 30m (normal api_poll is ~6 polls/30m, so 10+ means sustained failures)
+// Owner: Cloud / IT Ops On-Call + Integration Engineering
+// False-alarm protection: Scoped to integration/webhook roles; ignores single blips and level 2 warnings.
+traces
+| where timestamp >= ago(30m)
+| where severityLevel >= 3
+| where cloud_RoleName endswith "-integration" or cloud_RoleName endswith "-webhook"
+| summarize
+    err_count = count(),
+    auth_401_count = countif(message contains "401"),
+    first_err = min(timestamp),
+    last_err = max(timestamp)
+  by cloud_RoleName
+| where err_count >= 10;
+
+// Alert Rule #2: Unmapped Carrier Status Spike
+// Window: 1h rolling (evaluated every 15m)
+// Threshold: >= 10 unmapped events AND >= 5 distinct parcels
+// Owner: Integration Engineering + Data Engineering (CC: Finance Ops)
+// False-alarm protection: Requires >= 5 parcels so retries on one shipment don't page on-call.
+customEvents
+| where timestamp >= ago(1h)
+| where name == "ScanMappingFailed"
+| extend carrier = tostring(customDimensions.carrierCode),
+         rawCode = tostring(customDimensions.rawStatusCode),
+         parcelId = tostring(customDimensions.parcelId)
+| summarize
+    unmapped_events = count(),
+    affected_parcels = dcount(parcelId)
+  by carrier, rawCode
+| where unmapped_events >= 10 and affected_parcels >= 5;
+
+// Alert Rule #3: Ingestion Lag & Clock Inversion
+// Window: 1h rolling (evaluated every 15m)
+// Threshold: p95 > 60 min OR > 25% inverted timestamps (receivedAt < eventTime)
+// Owner: Cloud / IT Ops On-Call
+// False-alarm protection: Sample floor (n >= 30) prevents low-volume hours/weekends from firing.
+customMetrics
+| where timestamp >= ago(1h) and name == "scan_ingestion_lag_seconds"
+| extend carrier = tostring(customDimensions.carrierCode),
+         source = tostring(customDimensions.source)
+| summarize
+    n = count(),
+    p95_min = percentile(value, 95) / 60.0,
+    inverted_cnt = countif(value < 0)
+  by carrier, source
+| where n >= 30 and (p95_min > 60.0 or (todouble(inverted_cnt) / n) > 0.25);
+
+// Alert Rule #4: Pickup-to-Booking Conversion Drop (Invoicing Safety Net)
+// Window: 6h rolling (evaluated every 1h)
+// Threshold: pickup_ratio < 0.35 when booked >= 25
+// Owner: Finance Ops + Data Engineering
+// False-alarm protection: Volume floor (booked >= 25) skips quiet overnight/weekend windows.
+customEvents
+| where timestamp >= ago(6h)
+| where name in ("ShipmentBooked", "ParcelPickedUp")
+| extend carrier = tostring(customDimensions.carrierCode),
+         parcelId = tostring(customDimensions.parcelId)
+| summarize
+    booked = dcountif(parcelId, name == "ShipmentBooked"),
+    picked_up = dcountif(parcelId, name == "ParcelPickedUp")
+  by carrier
+| where booked >= 25
+| extend pickup_ratio = todouble(picked_up) / todouble(booked)
+| where pickup_ratio < 0.35;
