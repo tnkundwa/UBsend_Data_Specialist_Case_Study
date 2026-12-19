@@ -19,7 +19,7 @@ SELECT
   COUNT(DISTINCT _id) AS distinct_ids
 FROM read_json_auto('./scan_events.jsonl');
 
--- Missing/blank required fields and unmapped raw carrier status codes.
+-- Scans where the carrier sent a code, but our mapping table left status blank.
 SELECT
   COUNT(*) AS total_rows,
   COUNT(*) FILTER (WHERE NULLIF(TRIM(rawStatusCode), '') IS NOT NULL AND NULLIF(TRIM(status), '') IS NULL) AS unmapped_rows
@@ -41,7 +41,7 @@ GROUP BY 1, 2, 3, 4, 5
 HAVING COUNT(*) > 1
 ORDER BY rows_in_group DESC;
 
--- Orphan events, customer/carrier/service mismatches, and missing PUDO IDs.
+-- Scans that don't match any shipment, and shipments pointing to a PUDO ID that isn't in master data.
 SELECT COUNT(*) AS orphan_events
 FROM read_json_auto('./scan_events.jsonl') e
 LEFT JOIN read_csv('./shipments.csv', header=true) s
