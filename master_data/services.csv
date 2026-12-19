@@ -1,0 +1,11 @@
+serviceCode,carrierCode,serviceName,deliveryType,deliverySlaDays,active,priceEur
+NRD-HOME,NRD,NordParcel Home,HOME,2,true,7.9
+NRD-BIZ,NRD,NordParcel Business,HOME,1,true,9.5
+SWP-STD,SWP,SwiftPost Standard,HOME,3,true,8.4
+SWP-EXP,SWP,SwiftPost Express,HOME,1,true,12.9
+ELX-EU,ELX,EuroLink EU Road,HOME,4,true,14.2
+ELX-EXP,ELX,EuroLink Express Air,HOME,2,true,21.0
+CBX-PUDO,CBX,CityBox Parcel Shop,PUDO,2,true,5.9
+CBX-LOCK,CBX,CityBox Locker,PUDO,2,true,6.4
+OLD-STD,OLD,OldFreight Standard,HOME,3,true,6.0
+NRD-HOME,NRD,NordParcel Home (dup),HOME,3,true,7.9

@@ -1,0 +1,6 @@
+carrierCode,carrierName,country,integrationType,active
+NRD,NordParcel,DK,webhook,true
+SWP,SwiftPost,SE,webhook,true
+ELX,EuroLink Express,DE,api_poll_5min,true
+CBX,CityBox,DK,webhook,true
+OLD,OldFreight (offboarded),DK,sftp,false

@@ -1,0 +1,9 @@
+customerId,customerName,country,segment
+C-1001,Hygge Living ApS,DK,Enterprise
+C-1002,Fjord Outdoor AB,SE,Enterprise
+C-1003,Nordic Home Store,DK,Enterprise
+C-1004,Baltic Beauty,DK,SMB
+C-1005,Kaffe & Co,DK,SMB
+C-1006,Alpine Gear GmbH,DE,Mid-market
+C-1007,Little Moose Kids,DK,SMB
+C-1008,GreenCycle Parts,DK,Mid-market
