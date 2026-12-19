@@ -1,0 +1,16 @@
+# Raw data pack (at repo root)
+*.csv
+*.jsonl
+master_data/
+
+# DuckDB & local exports
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp
+exports/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
