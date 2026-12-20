@@ -1,30 +1,26 @@
-# Part 5: Master Data Review & Validation Checks
+# Part 5: Master Data Review and Validation
 
-## Issues Found & Recommended Fixes
-1. **Conflicting status mapping (`CBX`, `RDY`):**
-   - `RDY` maps to both `DELIVERED` and `READY_AT_PUDO` in `status_mappings.csv`.
-   - **Fix:** Confirm the intended `platformStatus` with CityBox/integration engineering, remove the duplicate row, and enforce a unique key on `(carrierCode, rawStatusCode)`.
-2. **Missing status mapping (`SWP`, `PU2`):**
-   - `377` SwiftPost events arrived with `rawStatusCode = PU2` and no row in `status_mappings.csv`.
-   - **Fix:** Confirm `PU2`'s meaning with SwiftPost, add the mapping, and backfill affected invoicing idempotently.
-3. **Duplicate service SLA (`NRD-HOME`):**
-   - `services.csv` contains two rows for `NRD-HOME` (both `€7.90`, but `deliverySlaDays` = `2` and `3`), which causes non-deterministic SLA joins.
-   - **Fix:** Confirm the canonical SLA with Ops/Commercial, retire the duplicate row, and enforce uniqueness on `(carrierCode, serviceCode)`.
-4. **Active legacy service (`OLD-STD`):**
-   - `OLD-STD` (`3` days, `€6.00`) exists in `services.csv` with `0` shipments in the two-week extract.
-   - **Fix:** Confirm whether it is still contracted; if retired, mark it inactive with an end date.
-5. **Missing PUDO foreign keys (`9` shipments):**
-   - `CBX-LOCK` (`4` missing) and `CBX-PUDO` (`5` missing) reference `pudoLocationId` values absent from `pudo_locations.csv`.
-   - **Fix:** Backfill from the carrier PUDO feed and validate `pudoLocationId` at booking/ingestion time.
+## Issues Found
 
-## Clean Baseline
-- `carriers.csv` and `customers.csv` returned `0` duplicate primary keys.
+| Issue | Finding | Recommended action |
+| --- | --- | --- |
+| Conflicting status mapping | CityBox code `RDY` maps to both `READY_AT_PUDO` and `DELIVERED`. | Confirm the correct meaning with CityBox and keep one mapping. |
+| Missing status mapping | 377 SwiftPost events use unmapped code `PU2`. | Confirm its meaning with SwiftPost, add the correct mapping and review affected parcels and invoices. |
+| Conflicting service SLA | `NRD-HOME` has two SLA values: 2 and 3 days. Both have a price of €7.90. | Confirm the correct SLA and remove the duplicate service record. |
+| Unused service | `OLD-STD` appears in the service master but has no shipments in this extract. | Confirm whether the service is still active. |
+| Missing PUDO references | Nine CityBox shipments reference locations missing from `pudo_locations.csv`. | Obtain the correct location records and validate references when shipments are created. |
 
-## Scheduled Validation Checks (`sql/05_master_data_checks.sql`)
-Run daily (and in CI on any master-data PR):
-1. Fail if any `(carrierCode, rawStatusCode)` in `status_mappings.csv` has `COUNT(*) > 1` or a NULL `platformStatus`.
-2. Fail if any `carrierCode` or `customerId` is duplicated in `carriers.csv` / `customers.csv`.
-3. Fail if any `(carrierCode, serviceCode)` in `services.csv` has duplicate rows or conflicting SLA/price values.
-4. Warn on active services with `0` shipments over the trailing 14 days.
-5. Fail if non-blank `shipments.pudoLocationId` is missing from `pudo_locations.csv`.
-6. Fail/alert if `scan_events` introduces a `(carrierCode, rawStatusCode)` absent from `status_mappings.csv`.
+No duplicate carrier codes or customer IDs were found.
+
+## Scheduled Validation
+
+I would run these checks daily and whenever master data is changed:
+
+1. **Status mappings:** Flag duplicate carrier/status codes and missing platform statuses.
+2. **Carrier and customer records:** Check for duplicate IDs.
+3. **Services:** Check for duplicate carrier/service combinations and conflicting SLA or price values.
+4. **Unused services:** Warn when active services have no bookings over the previous 14 days.
+5. **PUDO locations:** Flag shipment references that do not exist in the PUDO master.
+6. **New carrier status codes:** Flag scan events that arrive without a matching status mapping.
+
+Duplicate keys, missing mappings and invalid PUDO references should be treated as errors requiring correction. Unused services should be reviewed rather than automatically rejected.
