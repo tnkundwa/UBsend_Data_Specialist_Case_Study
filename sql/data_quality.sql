@@ -1,4 +1,4 @@
--- Row counts across raw files to confirm export parity (JSONL vs CSV).
+-- Row counts across raw files to confirm export equivalence (JSONL vs CSV).
 SELECT 'shipments' AS source_name, COUNT(*) AS row_count FROM read_csv_auto('./shipments.csv')
 UNION ALL
 SELECT 'scan_events_csv', COUNT(*) FROM read_csv_auto('./scan_events.csv')
