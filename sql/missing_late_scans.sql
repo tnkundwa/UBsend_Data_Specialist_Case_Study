@@ -24,7 +24,7 @@ SELECT
   s.serviceCode,
   sv.sla_days,
   CASE
-    WHEN p.picked_up_at IS NULL THEN 'never_handed_over'
+    WHEN p.picked_up_at IS NULL THEN 'no_mapped_pickup'
     WHEN p.delivered_at IS NOT NULL THEN 'delivered'
     WHEN DATE_DIFF('day', p.picked_up_at, TIMESTAMPTZ '2026-11-16 00:00:00Z') > sv.sla_days THEN 'overdue_or_missing'
     ELSE 'in_transit_or_within_sla'
