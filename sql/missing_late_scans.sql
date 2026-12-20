@@ -18,7 +18,7 @@ parcel_scans AS (
   FROM read_json_auto('./scan_events.jsonl')
   GROUP BY 1
 )
--- Lifecycle buckets per carrier, service, and SLA against the 2026-11-16 00:00 UTC extract cutoff.
+-- Bucket shipments by pickup, delivery, and whether they passed SLA by Nov 16.
 SELECT
   s.carrierCode,
   s.serviceCode,
