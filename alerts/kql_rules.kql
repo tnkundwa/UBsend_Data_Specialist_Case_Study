@@ -1,0 +1,54 @@
+
+traces
+| where timestamp >= ago(30m)
+| where severityLevel >= 3
+| where cloud_RoleName endswith "-integration"
+    or cloud_RoleName endswith "-webhook"
+| summarize
+    error_count = count(),
+    auth_errors = countif(message contains "401")
+  by cloud_RoleName
+| where error_count >= 10;
+
+// Rule 2: Unmapped carrier statuses
+customEvents
+| where timestamp >= ago(1h)
+| where name == "ScanMappingFailed"
+| extend carrier = tostring(customDimensions.carrierCode),
+         rawCode = tostring(customDimensions.rawStatusCode),
+         parcelId = tostring(customDimensions.parcelId)
+| summarize
+    unmapped_events = count(),
+    affected_parcels = dcount(parcelId)
+  by carrier, rawCode
+| where unmapped_events >= 10
+    and affected_parcels >= 5;
+
+// Rule 3: Ingestion lag and inverted timestamps
+customMetrics
+| where timestamp >= ago(1h)
+    and name == "scan_ingestion_lag_seconds"
+| extend carrier = tostring(customDimensions.carrierCode),
+         source = tostring(customDimensions.source)
+| summarize
+    event_count = count(),
+    p95_minutes = percentile(value, 95) / 60.0,
+    inverted_count = countif(value < 0)
+  by carrier, source
+| where event_count >= 30
+| where p95_minutes > 60
+    or todouble(inverted_count) / event_count > 0.25;
+
+// Rule 4: Pickup-to-booking warning
+customEvents
+| where timestamp >= ago(6h)
+| where name in ("ShipmentBooked", "ParcelPickedUp")
+| extend carrier = tostring(customDimensions.carrierCode),
+         parcelId = tostring(customDimensions.parcelId)
+| summarize
+    booked = dcountif(parcelId, name == "ShipmentBooked"),
+    picked_up = dcountif(parcelId, name == "ParcelPickedUp")
+  by carrier
+| where booked >= 25
+| extend pickup_ratio = todouble(picked_up) / booked
+| where pickup_ratio < 0.35;
