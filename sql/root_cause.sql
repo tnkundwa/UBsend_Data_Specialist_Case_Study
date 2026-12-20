@@ -72,6 +72,7 @@ FROM read_csv('./shipments.csv', header=true) s
 LEFT JOIN (
   SELECT parcelId, MAX(eventTime) AS last_event_at
   FROM read_json_auto('./scan_events.jsonl')
+  WHERE carrierCode = 'ELX'
   GROUP BY 1
 ) e
   ON s.parcelId = e.parcelId

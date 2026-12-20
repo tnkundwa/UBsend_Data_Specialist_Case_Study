@@ -1,4 +1,6 @@
 -- Deduplicated service SLAs per carrier and serviceCode.
+-- NRD-HOME has conflicting SLA values (2 and 3 days).
+-- Use 3 days temporarily until the master data is corrected.
 WITH svc_sla AS (
   SELECT
     carrierCode,
@@ -13,8 +15,6 @@ parcel_scans AS (
     parcelId,
     MIN(eventTime) FILTER (WHERE status = 'PICKED_UP') AS picked_up_at,
     MIN(eventTime) FILTER (WHERE status = 'DELIVERED') AS delivered_at,
-    MAX(eventTime) AS last_event_at,
-    COUNT(*) AS total_events
   FROM read_json_auto('./scan_events.jsonl')
   GROUP BY 1
 )
@@ -40,6 +40,8 @@ GROUP BY 1, 2, 3, 4
 ORDER BY 1, 2, 4;
 
 -- Daily parcel counts by booking day and lifecycle bucket per carrier.
+-- NRD-HOME has conflicting SLA values (2 and 3 days).
+-- Use 3 days temporarily until the master data is corrected.
 WITH svc_sla AS (
   SELECT
     carrierCode,
@@ -60,7 +62,7 @@ SELECT
   DATE_TRUNC('day', s.bookedAt)::DATE AS booked_day,
   s.carrierCode,
   CASE
-    WHEN p.picked_up_at IS NULL THEN 'never_handed_over'
+    WHEN p.picked_up_at IS NULL THEN 'no_mapped_pickup'
     WHEN p.delivered_at IS NOT NULL THEN 'delivered'
     WHEN DATE_DIFF('day', p.picked_up_at, TIMESTAMPTZ '2026-11-16 00:00:00Z') > sv.sla_days THEN 'overdue_or_missing'
     ELSE 'in_transit_or_within_sla'
@@ -86,3 +88,15 @@ SELECT
 FROM read_json_auto('./scan_events.jsonl')
 GROUP BY 1, 2
 ORDER BY 1, 2;
+
+
+
+SELECT
+    carrierCode,
+    serviceCode,
+    COUNT(*) AS records,
+    MIN(deliverySlaDays) AS min_sla,
+    MAX(deliverySlaDays) AS max_sla
+FROM read_csv_auto('./master_data/services.csv')
+GROUP BY carrierCode, serviceCode
+HAVING MIN(deliverySlaDays) != MAX(deliverySlaDays);
