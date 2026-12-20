@@ -25,21 +25,6 @@ SELECT
   COUNT(*) FILTER (WHERE NULLIF(TRIM(rawStatusCode), '') IS NOT NULL AND NULLIF(TRIM(status), '') IS NULL) AS unmapped_rows
 FROM read_json_auto('./scan_events.jsonl');
 
--- Logical duplicate scans (same parcel, code, eventTime, source) and _id spread.
-SELECT
-  parcelId,
-  rawStatusCode,
-  status,
-  eventTime,
-  source,
-  COUNT(*) AS rows_in_group,
-  COUNT(DISTINCT _id) AS distinct_ids,
-  MIN(receivedAt) AS first_received,
-  MAX(receivedAt) AS last_received
-FROM read_json_auto('./scan_events.jsonl')
-GROUP BY 1, 2, 3, 4, 5
-HAVING COUNT(*) > 1
-ORDER BY rows_in_group DESC;
 
 -- Scans that don't match any shipment, and shipments pointing to a PUDO ID that isn't in master data.
 SELECT COUNT(*) AS orphan_events

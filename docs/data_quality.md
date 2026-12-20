@@ -1,5 +1,4 @@
 - **SwiftPost PU2 scans aren't mapped** (377 rows — High): can block invoicing if one of those is a pickup.
 - **CityBox scans show received time earlier than event time** (1,807 rows — High): likely clock/timezone drift, so lag numbers can't be trusted yet.
-- **Same scan sent more than once (webhook scans)** (163 logical groups, no exact row copies — Medium): check that billing only charges on the first pickup.
 - **Master-data / FK & lifecycle gaps** (9 missing PUDO refs on CBX, 3 lifecycle inversions, duplicate `NRD-HOME` SLA — Low–Medium): Breaks joins or makes SLA lookups ambiguous.
 - **Out-of-window & epoch timestamps** (19 `eventTime`, 1 `receivedAt`, 9 `1970-01-01` rows — Low–Medium): Minor extract leak / parser issue; verify UTC handling.
