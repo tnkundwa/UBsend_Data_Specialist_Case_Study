@@ -52,7 +52,7 @@ ORDER BY 1;
 
 -- Daily eurolink-integration errors (severityLevel >= 3) in app_logs.csv.
 SELECT
-  DATE_TRUNC('day', "timestamp"::TIMESTAMPTZ)::DATE AS log_day,
+  DATE_TRUNC('day', "timestamp")::DATE AS log_day,
   cloud_RoleName,
   severityLevel,
   COUNT(*) AS error_lines
