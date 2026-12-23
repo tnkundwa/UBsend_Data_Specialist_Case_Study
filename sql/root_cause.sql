@@ -52,7 +52,7 @@ ORDER BY 1;
 
 -- Daily eurolink-integration errors (severityLevel >= 3) in app_logs.csv.
 SELECT
-  DATE_TRUNC('day', "timestamp"::TIMESTAMPTZ)::DATE AS log_day,
+  DATE_TRUNC('day', "timestamp")::DATE AS log_day,
   cloud_RoleName,
   severityLevel,
   COUNT(*) AS error_lines
@@ -72,6 +72,7 @@ FROM read_csv('./shipments.csv', header=true) s
 LEFT JOIN (
   SELECT parcelId, MAX(eventTime) AS last_event_at
   FROM read_json_auto('./scan_events.jsonl')
+  WHERE carrierCode = 'ELX'
   GROUP BY 1
 ) e
   ON s.parcelId = e.parcelId
