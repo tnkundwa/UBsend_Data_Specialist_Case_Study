@@ -7,8 +7,9 @@
 | Conflicting status mapping | CityBox code `RDY` maps to both `READY_AT_PUDO` and `DELIVERED`. | Confirm the correct meaning with CityBox and keep one mapping. |
 | Missing status mapping | 377 SwiftPost events use unmapped code `PU2`. | Confirm its meaning with SwiftPost, add the correct mapping and review affected parcels and invoices. |
 | Conflicting service SLA | `NRD-HOME` has two SLA values: 2 and 3 days. Both have a price of €7.90. | Confirm the correct SLA and remove the duplicate service record. |
-| Unused service | `OLD-STD` appears in the service master but has no shipments in this extract. | Confirm whether the service is still active. |
 | Missing PUDO references | Nine CityBox shipments reference locations missing from `pudo_locations.csv`. | Obtain the correct location records and validate references when shipments are created. |
+
+**Unused services:** Identify services with no bookings over the previous 14 days and flag them for review. Do not automatically reject or remove them.
 
 No duplicate carrier codes or customer IDs were found.
 
