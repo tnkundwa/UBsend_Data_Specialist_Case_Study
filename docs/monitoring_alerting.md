@@ -1,3 +1,7 @@
+These are proposed monitoring rules based on the issues identified
+during the analysis. They have not been deployed or tested in a live
+Azure environment.
+
 # Part 4: Monitoring and Alerting
 
 ## Alert Rules
