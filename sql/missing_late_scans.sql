@@ -1,4 +1,4 @@
--- Deduplicated service SLAs per carrier and serviceCode.
+-- NRD-HOME has 2 and 3 in services.csv, MAX() grabs 3 for now
 WITH svc_sla AS (
   SELECT
     carrierCode,
@@ -13,8 +13,6 @@ parcel_scans AS (
     parcelId,
     MIN(eventTime) FILTER (WHERE status = 'PICKED_UP') AS picked_up_at,
     MIN(eventTime) FILTER (WHERE status = 'DELIVERED') AS delivered_at,
-    MAX(eventTime) AS last_event_at,
-    COUNT(*) AS total_events
   FROM read_json_auto('./scan_events.jsonl')
   GROUP BY 1
 )
@@ -22,24 +20,24 @@ parcel_scans AS (
 SELECT
   s.carrierCode,
   s.serviceCode,
-  sv.sla_days,
+  svc_sla.sla_days,
   CASE
-    WHEN p.picked_up_at IS NULL THEN 'no_mapped_pickup'
-    WHEN p.delivered_at IS NOT NULL THEN 'delivered'
-    WHEN DATE_DIFF('day', p.picked_up_at, TIMESTAMPTZ '2026-11-16 00:00:00Z') > sv.sla_days THEN 'overdue_or_missing'
+    WHEN parcel_scans.picked_up_at IS NULL THEN 'no_mapped_pickup'
+    WHEN parcel_scans.delivered_at IS NOT NULL THEN 'delivered'
+    WHEN DATE_DIFF('day', parcel_scans.picked_up_at, TIMESTAMPTZ '2026-11-16 00:00:00Z') > svc_sla.sla_days THEN 'overdue_or_missing'
     ELSE 'in_transit_or_within_sla'
   END AS lifecycle_bucket,
   COUNT(*) AS parcel_count
 FROM read_csv('./shipments.csv', header=true) s
-LEFT JOIN svc_sla sv
-  ON s.carrierCode = sv.carrierCode
- AND s.serviceCode = sv.serviceCode
-LEFT JOIN parcel_scans p
-  ON s.parcelId = p.parcelId
+LEFT JOIN svc_sla
+  ON s.carrierCode = svc_sla.carrierCode
+ AND s.serviceCode = svc_sla.serviceCode
+LEFT JOIN parcel_scans
+  ON s.parcelId = parcel_scans.parcelId
 GROUP BY 1, 2, 3, 4
 ORDER BY 1, 2, 4;
 
--- Daily parcel counts by booking day and lifecycle bucket per carrier.
+-- NRD-HOME has 2 and 3 in services.csv, MAX() grabs 3 for now
 WITH svc_sla AS (
   SELECT
     carrierCode,
@@ -60,22 +58,22 @@ SELECT
   DATE_TRUNC('day', s.bookedAt)::DATE AS booked_day,
   s.carrierCode,
   CASE
-    WHEN p.picked_up_at IS NULL THEN 'never_handed_over'
-    WHEN p.delivered_at IS NOT NULL THEN 'delivered'
-    WHEN DATE_DIFF('day', p.picked_up_at, TIMESTAMPTZ '2026-11-16 00:00:00Z') > sv.sla_days THEN 'overdue_or_missing'
+    WHEN parcel_scans.picked_up_at IS NULL THEN 'no_mapped_pickup'
+    WHEN parcel_scans.delivered_at IS NOT NULL THEN 'delivered'
+    WHEN DATE_DIFF('day', parcel_scans.picked_up_at, TIMESTAMPTZ '2026-11-16 00:00:00Z') > svc_sla.sla_days THEN 'overdue_or_missing'
     ELSE 'in_transit_or_within_sla'
   END AS lifecycle_bucket,
   COUNT(*) AS parcels
 FROM read_csv('./shipments.csv', header=true) s
-LEFT JOIN svc_sla sv
-  ON s.carrierCode = sv.carrierCode
- AND s.serviceCode = sv.serviceCode
-LEFT JOIN parcel_scans p
-  ON s.parcelId = p.parcelId
+LEFT JOIN svc_sla
+  ON s.carrierCode = svc_sla.carrierCode
+ AND s.serviceCode = svc_sla.serviceCode
+LEFT JOIN parcel_scans
+  ON s.parcelId = parcel_scans.parcelId
 GROUP BY 1, 2, 3
 ORDER BY 1, 2, 3;
 
--- Ingestion lag (receivedAt minus eventTime) by carrier and ingestion source.
+-- clock diff in min + count of rows where receivedAt < eventTime
 SELECT
   carrierCode,
   source,
