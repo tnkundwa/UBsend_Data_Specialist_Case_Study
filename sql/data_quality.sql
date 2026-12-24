@@ -1,12 +1,9 @@
 -- 1. Count records in the main files.
-SELECT 'shipments' AS file, COUNT(*) AS total
-FROM read_csv_auto('./shipments.csv')
+SELECT 'shipments' AS file, COUNT(*) AS total FROM read_csv_auto('./shipments.csv')
 UNION ALL
-SELECT 'scan_events', COUNT(*)
-FROM read_json_auto('./scan_events.jsonl')
+SELECT 'scan_events', COUNT(*) FROM read_json_auto('./scan_events.jsonl')
 UNION ALL
-SELECT 'app_logs', COUNT(*)
-FROM read_csv_auto('./app_logs.csv');
+SELECT 'app_logs', COUNT(*) FROM read_csv_auto('./app_logs.csv');
 
 -- 2. Check duplicate shipment and scan IDs.
 SELECT
