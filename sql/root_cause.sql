@@ -18,26 +18,27 @@ ORDER BY 1;
 
 -- How many SWP parcels without PICKED_UP actually have an unmapped PU2 event, and their total EUR value.
 WITH swp_no_pickup AS (
-  SELECT s.parcelId, s.priceEur
+  SELECT DISTINCT s.parcelId, s.priceEur
   FROM read_csv('./shipments.csv', header=true) s
+  LEFT JOIN read_json_auto('./scan_events.jsonl') e
+    ON e.parcelId = s.parcelId
+   AND e.status = 'PICKED_UP'
   WHERE s.carrierCode = 'SWP'
-    AND NOT EXISTS (
-      SELECT 1
-      FROM read_json_auto('./scan_events.jsonl') e
-      WHERE e.parcelId = s.parcelId
-        AND e.status = 'PICKED_UP'
-    )
+    AND e.parcelId IS NULL
+),
+pu2_parcels AS (
+  SELECT DISTINCT e.parcelId
+  FROM read_json_auto('./scan_events.jsonl') e
+  WHERE e.rawStatusCode = 'PU2'
+    AND e.parcelId IS NOT NULL
 )
 SELECT
   COUNT(*) AS swp_no_pickup_parcels,
-  COUNT(*) FILTER (WHERE EXISTS (
-    SELECT 1
-    FROM read_json_auto('./scan_events.jsonl') e
-    WHERE e.parcelId = p.parcelId
-      AND e.rawStatusCode = 'PU2'
-  )) AS parcels_with_pu2_event,
+  COUNT(pu.parcelId) AS parcels_with_pu2_event,
   ROUND(SUM(p.priceEur), 2) AS unpicked_booking_eur
-FROM swp_no_pickup p;
+FROM swp_no_pickup p
+LEFT JOIN pu2_parcels pu
+  ON pu.parcelId = p.parcelId;
 
 -- Daily SWP event breakdown (mapped PICKED_UP vs unmapped events).
 SELECT
