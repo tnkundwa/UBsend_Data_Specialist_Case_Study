@@ -2,12 +2,12 @@
 SELECT
   DATE_TRUNC('week', s.bookedAt)::DATE AS booked_week,
   COUNT(*) AS booked_parcels,
-  COUNT(*) FILTER (WHERE p.has_pickup) AS parcels_with_pickup_status,
+  COUNT(*) FILTER (WHERE p.parcelId IS NOT NULL) AS parcels_with_pickup_status,
   ROUND(SUM(s.priceEur), 2) AS total_price_eur,
-  ROUND(COALESCE(SUM(s.priceEur) FILTER (WHERE p.has_pickup), 0), 2) AS picked_up_price_eur
+  ROUND(COALESCE(SUM(s.priceEur) FILTER (WHERE p.parcelId IS NOT NULL), 0), 2) AS picked_up_price_eur
 FROM read_csv('./shipments.csv', header=true) s
 LEFT JOIN (
-  SELECT DISTINCT parcelId, TRUE AS has_pickup
+  SELECT DISTINCT parcelId
   FROM read_json_auto('./scan_events.jsonl')
   WHERE status = 'PICKED_UP'
 ) p
