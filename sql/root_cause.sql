@@ -34,11 +34,11 @@ pu2_parcels AS (
 )
 SELECT
   COUNT(*) AS swp_no_pickup_parcels,
-  COUNT(pu.parcelId) AS parcels_with_pu2_event,
-  ROUND(SUM(p.priceEur), 2) AS unpicked_booking_eur
-FROM swp_no_pickup p
-LEFT JOIN pu2_parcels pu
-  ON pu.parcelId = p.parcelId;
+  COUNT(pu2_parcels.parcelId) AS parcels_with_pu2_event,
+  ROUND(SUM(swp_no_pickup.priceEur), 2) AS unpicked_booking_eur
+FROM swp_no_pickup
+LEFT JOIN pu2_parcels
+  ON pu2_parcels.parcelId = swp_no_pickup.parcelId;
 
 -- Daily SWP event breakdown (mapped PICKED_UP vs unmapped events).
 SELECT
@@ -50,6 +50,12 @@ FROM read_json_auto('./scan_events.jsonl')
 WHERE carrierCode = 'SWP'
 GROUP BY 1
 ORDER BY 1;
+
+-- Distinct critical/error log messages in app_logs.csv.
+SELECT DISTINCT cloud_RoleName, severityLevel, message
+FROM read_csv('./app_logs.csv', header=true)
+WHERE severityLevel >= 3
+ORDER BY 1, 2;
 
 -- Daily eurolink-integration errors (severityLevel >= 3) in app_logs.csv.
 SELECT
@@ -81,9 +87,3 @@ WHERE s.customerId = 'C-1003'
   AND s.carrierCode = 'ELX'
 GROUP BY 1
 ORDER BY 1;
-
--- Distinct critical/error log messages in app_logs.csv.
-SELECT DISTINCT cloud_RoleName, severityLevel, message
-FROM read_csv('./app_logs.csv', header=true)
-WHERE severityLevel >= 3
-ORDER BY 1, 2;
