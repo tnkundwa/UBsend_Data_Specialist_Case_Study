@@ -1,12 +1,9 @@
 -- 1. Count records in the main files.
-SELECT 'shipments' AS file, COUNT(*) AS total
-FROM read_csv_auto('./shipments.csv')
+SELECT 'shipments' AS file, COUNT(*) AS total FROM read_csv_auto('./shipments.csv')
 UNION ALL
-SELECT 'scan_events', COUNT(*)
-FROM read_json_auto('./scan_events.jsonl')
+SELECT 'scan_events', COUNT(*) FROM read_json_auto('./scan_events.jsonl')
 UNION ALL
-SELECT 'app_logs', COUNT(*)
-FROM read_csv_auto('./app_logs.csv');
+SELECT 'app_logs', COUNT(*) FROM read_csv_auto('./app_logs.csv');
 
 -- 2. Check duplicate shipment and scan IDs.
 SELECT
@@ -39,17 +36,20 @@ GROUP BY carrierCode, rawStatusCode
 ORDER BY affected_rows DESC;
 
 -- 5. Check shipment references to missing PUDO locations.
-SELECT COUNT(*) AS missing_pudo_refs
+SELECT serviceCode,
+COUNT(*) AS missing_pudo_refs
 FROM read_csv_auto('./shipments.csv') s
 LEFT JOIN read_csv_auto('./master_data/pudo_locations.csv') p
     ON s.pudoLocationId = p.locationId
 WHERE s.pudoLocationId IS NOT NULL
   AND TRIM(s.pudoLocationId) != ''
-  AND p.locationId IS NULL;
+  AND p.locationId IS NULL
+  GROUP BY serviceCode;
 
 -- 6. Check unusual event timestamps.
 SELECT
     carrierCode,
+    COUNT (*) AS total_scanned_events,
     COUNT(*) FILTER (
         WHERE receivedAt < eventTime
     ) AS received_before_event,
