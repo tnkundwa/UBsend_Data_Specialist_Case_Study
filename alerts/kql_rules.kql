@@ -1,54 +1,39 @@
 
-traces
-| where timestamp >= ago(30m)
+// Rule 1: Carrier integration errors (30m window, >= 10 errors)
+app_logs
 | where severityLevel >= 3
-| where cloud_RoleName endswith "-integration"
-    or cloud_RoleName endswith "-webhook"
-| summarize
-    error_count = count(),
-    auth_errors = countif(message contains "401")
-  by cloud_RoleName
-| where error_count >= 10;
+| where cloud_RoleName endswith "-integration" or cloud_RoleName endswith "-webhook"
+| summarize error_count = count(), auth_errors = countif(message contains "401")
+  by bin(timestamp, 30m), cloud_RoleName
+| where error_count >= 5;
 
-// Rule 2: Unmapped carrier statuses
-customEvents
-| where timestamp >= ago(1h)
-| where name == "ScanMappingFailed"
-| extend carrier = tostring(customDimensions.carrierCode),
-         rawCode = tostring(customDimensions.rawStatusCode),
-         parcelId = tostring(customDimensions.parcelId)
-| summarize
-    unmapped_events = count(),
-    affected_parcels = dcount(parcelId)
-  by carrier, rawCode
-| where unmapped_events >= 10
-    and affected_parcels >= 5;
+// Rule 2: Unmapped carrier statuses (1h window, >= 10 events & >= 5 parcels)
+scan_events
+| where isnull(status) or isempty(trim(" ", tostring(status)))
+| summarize unmapped_events = count(), affected_parcels = dcount(parcelId)
+  by bin(receivedAt, 1h), carrierCode, rawStatusCode
+| where unmapped_events >= 5 and affected_parcels >= 3;
 
-// Rule 3: Ingestion lag and inverted timestamps
-customMetrics
-| where timestamp >= ago(1h)
-    and name == "scan_ingestion_lag_seconds"
-| extend carrier = tostring(customDimensions.carrierCode),
-         source = tostring(customDimensions.source)
+// Rule 3: Ingestion lag & inverted timestamps (1h window, >= 30 events)
+scan_events
+| extend lag_min = (receivedAt - eventTime) / 1m
 | summarize
     event_count = count(),
-    p95_minutes = percentile(value, 95) / 60.0,
-    inverted_count = countif(value < 0)
-  by carrier, source
+    p95_minutes = percentile(lag_min, 95),
+    inverted_count = countif(lag_min < 0)
+  by bin(receivedAt, 1h), carrierCode, source
 | where event_count >= 30
-| where p95_minutes > 60
-    or todouble(inverted_count) / event_count > 0.25;
+| where p95_minutes > 60 or (inverted_count / event_count) > 0.25;
 
-// Rule 4: Pickup-to-booking warning
-customEvents
-| where timestamp >= ago(6h)
-| where name in ("ShipmentBooked", "ParcelPickedUp")
-| extend carrier = tostring(customDimensions.carrierCode),
-         parcelId = tostring(customDimensions.parcelId)
-| summarize
-    booked = dcountif(parcelId, name == "ShipmentBooked"),
-    picked_up = dcountif(parcelId, name == "ParcelPickedUp")
-  by carrier
+// Rule 4: Pickup-to-booking warning (6h window, >= 25 bookings)
+let booked = shipments
+| summarize booked = dcount(parcelId) by window = bin(bookedAt, 6h), carrierCode;
+let picked = scan_events
+| where status == "PICKED_UP"
+| summarize picked_up = dcount(parcelId) by window = bin(eventTime, 6h), carrierCode;
+booked
+| join kind=leftouter picked on window, carrierCode
+| extend picked_up = coalesce(picked_up, 0)
 | where booked >= 25
 | extend pickup_ratio = todouble(picked_up) / booked
 | where pickup_ratio < 0.35;
