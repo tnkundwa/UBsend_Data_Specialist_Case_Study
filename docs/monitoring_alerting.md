@@ -1,6 +1,4 @@
-These are proposed monitoring rules based on the issues identified
-during the analysis. They have not been deployed or tested in a live
-Azure environment.
+These alert rules were tested as historical replays in Azure Data Explorer using the UBsend extract (app_logs, scan_events, shipments). They have not been deployed to live Azure Monitor / Application Insights (traces, customEvents, customMetrics).
 
 # Part 4: Monitoring and Alerting
 
@@ -10,7 +8,7 @@ Azure environment.
 | --- | --- | --- | --- | --- |
 | 1 | Carrier integration errors | 30 minutes, every 5 minutes | 10 or more errors | Cloud / IT Ops and Integration Engineering |
 | 2 | Unmapped carrier statuses | 1 hour, every 15 minutes | 10 or more events across at least 5 parcels | Integration and Data Engineering |
-| 3 | Ingestion lag or timestamp problems | 1 hour, every 15 minutes | p95 lag above 60 minutes or more than 25% inverted timestamps | Cloud / IT Ops |
+| 3 | Ingestion lag or timestamp problems | 1 hour, every 15 minutes | p95 lag above 60 minutes or more than 25% inverted timestamps, with at least 30 events | Cloud / IT Ops |
 | 4 | Low pickup-to-booking activity | 6 hours, every hour | Pickup-to-booking ratio below 35%, with at least 25 bookings | Finance Ops and Data Engineering |
 
 ## Alert Handling
