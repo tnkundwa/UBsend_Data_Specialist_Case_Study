@@ -1,3 +1,10 @@
+-- Check for conflicting delivery SLAs on the same carrier and service code before SLA buckets.
+SELECT serviceCode, carrierCode,
+  STRING_AGG(CAST(deliverySlaDays AS VARCHAR), ', ') AS sla_values
+FROM read_csv_auto('./master_data/services.csv')
+GROUP BY 1, 2
+HAVING COUNT(DISTINCT deliverySlaDays) > 1;
+
 -- NRD-HOME has 2 and 3 in services.csv, MAX() grabs 3 for now
 WITH svc_sla AS (
   SELECT
