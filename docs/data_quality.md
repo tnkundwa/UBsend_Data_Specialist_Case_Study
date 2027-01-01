@@ -1,5 +1,7 @@
 # Part 1: First Look and Data Quality
 
+> Note: Queries in this submission run directly against the raw CSV/JSONL files for self-contained verification. `db/ubsend.duckdb` was retained as an early scratch file. For a more reusable implementation, I would stage the data into database tables and create views for repeated transformations, avoiding unnecessary parsing of the raw files.
+
 ## Initial checks
 
 I used DuckDB to check the supplied shipment, scan event and application log files. The checks covered record counts, duplicate identifiers, missing information, status mappings and timestamps.
