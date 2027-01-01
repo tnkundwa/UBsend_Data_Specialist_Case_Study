@@ -1,9 +1,16 @@
--- NRD-HOME has 2 and 3 in services.csv, MAX() grabs 3 for now
+-- Check for conflicting delivery SLAs on the same carrier and service code before SLA buckets.
+SELECT serviceCode, carrierCode,
+  STRING_AGG(CAST(deliverySlaDays AS VARCHAR), ', ') AS sla_values
+FROM read_csv_auto('./master_data/services.csv')
+GROUP BY 1, 2
+HAVING COUNT(DISTINCT deliverySlaDays) > 1;
+
+-- NRD-HOME has 2 and 3 in services.csv, MIN() grabs 2 for now
 WITH svc_sla AS (
   SELECT
     carrierCode,
     serviceCode,
-    MAX(deliverySlaDays) AS sla_days
+    MIN(deliverySlaDays) AS sla_days
   FROM read_csv('./master_data/services.csv', header=true)
   GROUP BY 1, 2
 ),
@@ -37,12 +44,12 @@ LEFT JOIN parcel_scans
 GROUP BY 1, 2, 3, 4
 ORDER BY 1, 2, 4;
 
--- NRD-HOME has 2 and 3 in services.csv, MAX() grabs 3 for now
+-- NRD-HOME has 2 and 3 in services.csv, MIN() grabs 2 for now
 WITH svc_sla AS (
   SELECT
     carrierCode,
     serviceCode,
-    MAX(deliverySlaDays) AS sla_days
+    MIN(deliverySlaDays) AS sla_days
   FROM read_csv('./master_data/services.csv', header=true)
   GROUP BY 1, 2
 ),

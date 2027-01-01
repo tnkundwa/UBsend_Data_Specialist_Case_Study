@@ -16,7 +16,7 @@ This check focuses on pickup and delivery events. It does not verify whether eve
 
 I found conflicting SLA values for `NRD-HOME`: 2 and 3 days.
 
-I temporarily used 3 days for this analysis. The master data needs to be checked and corrected.
+I temporarily used 2 days for this analysis. The master data needs to be checked and corrected.
 
 ## Main findings
 
@@ -29,7 +29,7 @@ The analysis identified parcels without mapped pickup events and parcels that ha
 | ELX-EU | 35 | 3 |
 | ELX-EXP | 43 | 17 |
 | NRD-BIZ | 48 | 50 |
-| NRD-HOME | 36 | 38 |
+| NRD-HOME | 36 | 44 |
 | SWP-EXP | 208 | 0 |
 | SWP-STD | 220 | 0 |
 
